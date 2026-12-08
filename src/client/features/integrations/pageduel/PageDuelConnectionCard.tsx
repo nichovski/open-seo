@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
 import { useState } from "react";
 import { z } from "zod";
-import { CardShell } from "@/client/components/CardShell";
+import { Panel, PanelHead, SectionMessage } from "@/client/components/optic";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { PermissionHint } from "@/client/components/PermissionHint";
+
 import { QueryError } from "@/client/components/QueryState";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
@@ -112,110 +112,118 @@ export function PageDuelConnectionCard({ projectId }: { projectId: string }) {
   });
 
   return (
-    <CardShell
-      title="PageDuel"
-      action={
-        connection ? (
-          <Badge variant={connection.connected ? "success" : "outline"}>
-            <span className="size-1.5 rounded-full bg-current" />
-            {connection.connected ? "Connected" : "Not connected"}
-          </Badge>
-        ) : undefined
-      }
-    >
-      {connectionQuery.isPending ? (
-        <div
-          role="status"
-          aria-label="Loading connection"
-          className="space-y-3"
-        >
-          <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="h-9 w-24" />
-        </div>
-      ) : !connection ? (
-        <QueryError
-          error={connectionQuery.error}
-          fallback="Couldn't check this project's PageDuel connection."
-          onRetry={() => void connectionQuery.refetch()}
-          isRetrying={connectionQuery.isFetching}
-        />
-      ) : !connection.encryptionConfigured ? (
-        <p className="text-sm text-muted-foreground">
-          PageDuel isn't set up yet. An admin sets{" "}
-          <code>BETTER_AUTH_SECRET</code> to at least 32 characters. It encrypts
-          your PageDuel API key.
-        </p>
-      ) : connection.connected ? (
-        <div className="space-y-3">
-          <p className="text-sm">
-            <span className="font-medium">{connection.siteName}</span>{" "}
-            <span className="text-muted-foreground">
-              {connection.siteDomain}
-            </span>
+    <Panel labelledBy="pageduel-settings-title">
+      <PanelHead
+        id="pageduel-settings-title"
+        title="PageDuel"
+        actions={
+          connection ? (
+            <Badge variant={connection.connected ? "success" : "outline"}>
+              <span className="size-1.5 rounded-full bg-current" />
+              {connection.connected ? "Connected" : "Not connected"}
+            </Badge>
+          ) : undefined
+        }
+      />
+      <div className="p-4">
+        {connectionQuery.isPending ? (
+          <div
+            role="status"
+            aria-label="Loading connection"
+            className="space-y-3"
+          >
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-9 w-24" />
+          </div>
+        ) : !connection ? (
+          <QueryError
+            error={connectionQuery.error}
+            fallback="Couldn't check this project's PageDuel connection."
+            onRetry={() => void connectionQuery.refetch()}
+            isRetrying={connectionQuery.isFetching}
+          />
+        ) : !connection.encryptionConfigured ? (
+          <p className="text-sm text-muted-foreground">
+            PageDuel isn't set up yet. An admin sets{" "}
+            <code>BETTER_AUTH_SECRET</code> to at least 32 characters. It
+            encrypts your PageDuel API key.
           </p>
-          {connection.connectedAt ? (
-            <p className="text-sm text-muted-foreground">
-              Connected {new Date(connection.connectedAt).toLocaleDateString()}
+        ) : connection.connected ? (
+          <div className="space-y-3">
+            <p className="text-sm">
+              <span className="font-medium">{connection.siteName}</span>{" "}
+              <span className="text-muted-foreground">
+                {connection.siteDomain}
+              </span>
             </p>
-          ) : null}
-          {connection.canManage ? (
-            <Button
-              variant="outline"
-              size="sm"
-              pending={disconnectMutation.isPending}
-              onClick={() => disconnectMutation.mutate()}
-            >
-              Disconnect
-            </Button>
-          ) : null}
-        </div>
-      ) : connection.canManage ? (
-        <form.AppForm>
-          <form.Form className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              See your PageDuel traffic on the dashboard and let your agent read
-              it. Create an API key in PageDuel under Settings, API keys.
-            </p>
-            <form.AppField name="apiKey">
-              {(field) => (
-                <field.TextField
-                  label="API key"
-                  type="password"
-                  autoComplete="off"
-                  data-ph-mask
-                  className="font-mono"
-                  placeholder="pd_..."
-                  disabled={sites !== null}
-                  required
-                />
-              )}
-            </form.AppField>
-            {sites ? (
-              <form.AppField name="siteId">
+            {connection.connectedAt ? (
+              <p className="text-sm text-muted-foreground">
+                Connected{" "}
+                {new Date(connection.connectedAt).toLocaleDateString()}
+              </p>
+            ) : null}
+            {connection.canManage ? (
+              <Button
+                variant="outline"
+                size="sm"
+                pending={disconnectMutation.isPending}
+                onClick={() => disconnectMutation.mutate()}
+              >
+                Disconnect
+              </Button>
+            ) : null}
+          </div>
+        ) : connection.canManage ? (
+          <form.AppForm>
+            <form.Form className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                See your PageDuel traffic on the dashboard and let your agent
+                read it. Create an API key in PageDuel under Settings, API keys.
+              </p>
+              <form.AppField name="apiKey">
                 {(field) => (
-                  <field.SelectField
-                    label="Site"
-                    items={sites.map((site) => ({
-                      value: site.id,
-                      label: `${site.name} (${site.domain})`,
-                    }))}
+                  <field.TextField
+                    label="API key"
+                    type="password"
+                    autoComplete="off"
+                    data-ph-mask
+                    className="font-mono"
+                    placeholder="pd_..."
+                    disabled={sites !== null}
+                    required
                   />
                 )}
               </form.AppField>
-            ) : null}
-            <form.SubmitButton>
-              {sites ? "Connect" : "Find sites"}
-            </form.SubmitButton>
-          </form.Form>
-        </form.AppForm>
-      ) : (
-        <PermissionHint action="connect PageDuel to this project" />
-      )}
-      {disconnectMutation.isError ? (
-        <p role="alert" className="mt-3 text-sm text-destructive">
-          {getStandardErrorMessage(disconnectMutation.error)}
-        </p>
-      ) : null}
-    </CardShell>
+              {sites ? (
+                <form.AppField name="siteId">
+                  {(field) => (
+                    <field.SelectField
+                      label="Site"
+                      items={sites.map((site) => ({
+                        value: site.id,
+                        label: `${site.name} (${site.domain})`,
+                      }))}
+                    />
+                  )}
+                </form.AppField>
+              ) : null}
+              <form.SubmitButton>
+                {sites ? "Connect" : "Find sites"}
+              </form.SubmitButton>
+            </form.Form>
+          </form.AppForm>
+        ) : (
+          <SectionMessage
+            compact
+            title="You don’t have permission to connect PageDuel to this project."
+          />
+        )}
+        {disconnectMutation.isError ? (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            {getStandardErrorMessage(disconnectMutation.error)}
+          </p>
+        ) : null}
+      </div>
+    </Panel>
   );
 }

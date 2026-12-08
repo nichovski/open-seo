@@ -3,6 +3,7 @@ import { sortBy } from "remeda";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
 import {
   isOutOfCreditsRunError,
+  isUnsupportedLocationRunError,
   type RankTrackingSkipReason,
 } from "@/shared/rank-tracking";
 import { mcpResponse } from "@/server/mcp/formatters";
@@ -116,6 +117,11 @@ function formatLatestRun(
   } | null,
 ): string {
   if (!run) return "Latest run: never";
+  if (
+    run.status === "failed" &&
+    isUnsupportedLocationRunError(run.errorMessage)
+  )
+    return `Latest run: failed — ${run.errorMessage}`;
   if (run.status === "failed")
     return isOutOfCreditsRunError(run.errorMessage)
       ? "Latest run: failed — INSUFFICIENT_CREDITS"
@@ -202,7 +208,10 @@ export const getRankTrackerTool = {
   },
   handler: withMcpProjectAuth(async (args: Args, context) => {
     if (!args.trackerId) {
-      const configs = await RankTrackingService.getConfigs(args.projectId);
+      const configs = await RankTrackingService.getConfigs(
+        args.projectId,
+        context.project.domain,
+      );
       const text =
         configs.length === 0
           ? "No rank trackers configured for this project."
